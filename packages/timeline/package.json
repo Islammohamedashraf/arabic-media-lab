@@ -1,0 +1,9 @@
+{
+  "name": "@arabic-media-lab/timeline",
+  "version": "0.1.0",
+  "description": "Arabic Media Lab package: timeline",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": { "node": ">=18" }
+}
