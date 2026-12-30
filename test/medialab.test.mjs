@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { doctor, sampleInput, captions, silence, loudness, scenes, timeline, motion } from '../src/index.js';
 
 const SRT = `1\n00:00:00,000 --> 00:00:02,400\nأهلًا بكم 123\n\n2\n00:00:02,600 --> 00:00:05,200\nالحلقة الثانية\n`;
@@ -12,6 +13,35 @@ test('readingSpeed computes cps', () => assert.equal(captions.readingSpeed({star
 test('checkTimings flags overlap', () => assert.ok(captions.checkTimings([{startMs:0,endMs:2000,text:'أ'},{startMs:1500,endMs:3500,text:'ب'}]).some(i=>i.code==='OVERLAP')));
 test('checkTimings flags fast', () => assert.ok(captions.checkTimings([{startMs:0,endMs:1000,text:'ك'.repeat(40)}]).some(i=>i.code==='TOO_FAST')));
 test('checkTimings clean passes', () => assert.equal(captions.checkTimings(captions.parseSRT(SRT)).length,0));
+test('dialect fixture covers Egyptian, Levantine and Gulf cues with clean timings', () => {
+  const { cues, durationMs } = JSON.parse(readFileSync(new URL('../examples/dialect-captions.json', import.meta.url), 'utf8'));
+  assert.deepEqual(cues.map(c => c.dialect), ['egyptian', 'egyptian', 'levantine', 'levantine', 'gulf', 'gulf']);
+  assert.ok(cues.every(c => c.endMs <= durationMs));
+  assert.deepEqual(captions.checkTimings(cues), []);
+  for (const cue of cues) {
+    const lines = captions.splitArabicLines(cue.text, 20);
+    assert.ok(lines.every(line => [...line].length <= 20));
+    assert.equal(lines.join(' '), cue.text);
+  }
+});
+test('dialect fixture preserves text, cue times and isolates mixed-direction tokens in ASS', () => {
+  const { cues } = JSON.parse(readFileSync(new URL('../examples/dialect-captions.json', import.meta.url), 'utf8'));
+  const original = cues.map(c => ({ ...c }));
+  const ass = captions.toASS(cues);
+  assert.match(ass, /WrapStyle: 2/);
+  const rows = ass.split('\n').filter(line => line.startsWith('Dialogue:'));
+  assert.equal(rows.length, 6);
+  assert.match(rows[0], /^Dialogue: 0,0:00:00\.00,0:00:02\.70,/);
+  assert.match(rows[5], /^Dialogue: 0,0:00:14\.50,0:00:17\.20,/);
+  assert.ok(rows[1].includes('\u206612:30\u2069'));
+  assert.ok(rows[3].includes('\u20661080x1920\u2069'));
+  assert.ok(rows[5].includes('\u206650%\u2069'));
+  for (let i = 0; i < cues.length; i++) {
+    const text = rows[i].split(',').slice(9).join(',').replace(/\\N/g, ' ').replace(/\\,/g, ',').replace(/[\u2066\u2069]/g, '');
+    assert.equal(text, cues[i].text);
+  }
+  assert.deepEqual(cues, original);
+});
 test('toASS has WrapStyle 2 and dialogue', () => { const a = captions.toASS(captions.parseSRT(SRT)); assert.match(a,/WrapStyle: 2/); assert.match(a,/Dialogue:/); });
 test('mergeSilences merges close', () => assert.equal(silence.mergeSilences([{startMs:0,endMs:1000},{startMs:1100,endMs:2000}]).length,1));
 test('mergeSilences keeps far', () => assert.equal(silence.mergeSilences([{startMs:0,endMs:1000},{startMs:5000,endMs:6000}]).length,2));

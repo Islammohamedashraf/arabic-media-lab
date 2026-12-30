@@ -1,0 +1,41 @@
+{
+  "durationMs": 17400,
+  "cues": [
+    {
+      "dialect": "egyptian",
+      "startMs": 0,
+      "endMs": 2700,
+      "text": "إزيّكم؟ النهارده هنراجع الترجمة."
+    },
+    {
+      "dialect": "egyptian",
+      "startMs": 2900,
+      "endMs": 5600,
+      "text": "هنبدأ التسجيل الساعة 12:30."
+    },
+    {
+      "dialect": "levantine",
+      "startMs": 5800,
+      "endMs": 8500,
+      "text": "يعطيكم العافية، هلّق رح نبلّش."
+    },
+    {
+      "dialect": "levantine",
+      "startMs": 8700,
+      "endMs": 11400,
+      "text": "هلّق منشوف الفيديو بقياس 1080x1920."
+    },
+    {
+      "dialect": "gulf",
+      "startMs": 11600,
+      "endMs": 14300,
+      "text": "هلا والله، الحين بنراجع الترجمة."
+    },
+    {
+      "dialect": "gulf",
+      "startMs": 14500,
+      "endMs": 17200,
+      "text": "باقي 50% من الشغل ونخلّص."
+    }
+  ]
+}
