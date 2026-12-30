@@ -1,4 +1,6 @@
 import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { doctor, sampleInput, captions, silence, loudness, scenes, timeline, motion } from '../src/index.js';
 
@@ -13,6 +15,24 @@ test('checkTimings flags overlap', () => assert.ok(captions.checkTimings([{start
 test('checkTimings flags fast', () => assert.ok(captions.checkTimings([{startMs:0,endMs:1000,text:'ك'.repeat(40)}]).some(i=>i.code==='TOO_FAST')));
 test('checkTimings clean passes', () => assert.equal(captions.checkTimings(captions.parseSRT(SRT)).length,0));
 test('toASS has WrapStyle 2 and dialogue', () => { const a = captions.toASS(captions.parseSRT(SRT)); assert.match(a,/WrapStyle: 2/); assert.match(a,/Dialogue:/); });
+test('karaoke example times whole RTL words and isolates only visible digits', () => {
+  const script = fileURLToPath(new URL('../examples/karaoke.mjs', import.meta.url));
+  const ass = execFileSync(process.execPath, [script], { encoding: 'utf8' });
+  assert.match(ass, /^Style: Default,.*,-1$/m);
+  const lines = ass.split('\n').filter(line => line.startsWith('Dialogue:'));
+  assert.equal(lines.length, 2);
+  const expected = [
+    ['0:00:00.00', '0:00:02.40', 240, ['أهلًا', 'بكم', 'اليوم']],
+    ['0:00:02.60', '0:00:04.70', 210, ['الحلقة', 'رقم', '\u2066123\u2069']],
+  ];
+  lines.forEach((line, i) => {
+    const [start, end, duration, words] = expected[i];
+    assert.deepEqual(line.split(',').slice(1, 3), [start, end]);
+    const tags = [...line.matchAll(/\{\\k(\d+)\}([^ ]+)/gu)];
+    assert.deepEqual(tags.map(match => match[2]), words);
+    assert.equal(tags.reduce((sum, match) => sum + Number(match[1]), 0), duration);
+  });
+});
 test('mergeSilences merges close', () => assert.equal(silence.mergeSilences([{startMs:0,endMs:1000},{startMs:1100,endMs:2000}]).length,1));
 test('mergeSilences keeps far', () => assert.equal(silence.mergeSilences([{startMs:0,endMs:1000},{startMs:5000,endMs:6000}]).length,2));
 test('trimPlan guard margins', () => { const p = silence.trimPlan({durationMs:60000,silences:[{startMs:10000,endMs:15000}]}); assert.equal(p.remove[0].startMs,10180); assert.equal(p.remove[0].endMs,14820); });

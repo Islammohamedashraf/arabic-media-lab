@@ -29,6 +29,26 @@ const report = doctor({
 console.log(report.score, report.summary); // scored EN/AR report
 ```
 
+### Arabic word timing in ASS
+
+```bash
+node examples/karaoke.mjs > karaoke.ass
+```
+
+Use a libass-based player and a blank video of at least five seconds.
+The example sets [Encoding to -1](https://github.com/libass/libass/issues/295)
+for automatic text direction in libass. Other renderers may order the
+words differently. This does not change the default ASS exporter.
+
+The first cue should highlight whole words from right to left at 0.00,
+0.60 and 1.40 seconds. In the second cue (2.60–4.70), the final number
+should read `123`, not `321`, and highlight at 4.00 seconds.
+
+The example uses [ASS karaoke tags](https://aegisub.org/docs/latest/ass_tags/#karaoke-effect)
+in hundredths of a second: `60 + 80 + 100 = 240` for the first 2.40 s.
+It inserts the tags after plain-text export, so only the visible number
+gets directional isolates. No audio or rendering dependencies are needed.
+
 ## Packages
 
 | Package | What it does |
